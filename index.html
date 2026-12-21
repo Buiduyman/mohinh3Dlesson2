@@ -1,0 +1,1985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Interactive Math: Lesson 2 - Solving Systems of Linear Equations</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #eef5fc;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-display {
+      font-family: 'Nunito', 'Be Vietnam Pro', sans-serif;
+    }
+    .font-math {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      cursor: grab;
+      background: radial-gradient(circle at 35% 45%, #f8fbff 0%, #e4effa 100%);
+    }
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+    .glass-surface {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 12px 32px -6px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.05);
+    }
+    .study-card {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .study-card:hover {
+      transform: translateY(-1.5px);
+      box-shadow: 0 8px 20px -4px rgba(37, 99, 235, 0.14);
+    }
+    .speaking-highlight {
+      outline: 2.5px solid #2563eb !important;
+      background-color: #eff6ff !important;
+      animation: speakPulse 1.35s infinite;
+    }
+    @keyframes speakPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
+      50% { box-shadow: 0 0 0 7px rgba(37, 99, 235, 0); }
+    }
+    @keyframes eqWave {
+      0%, 100% { height: 5px; }
+      50% { height: 15px; }
+    }
+    .eq-bar {
+      width: 3px;
+      height: 6px;
+      background: #2563eb;
+      border-radius: 9999px;
+      animation: eqWave 0.6s ease-in-out infinite;
+    }
+    .eq-bar:nth-child(2) { animation-delay: 0.15s; }
+    .eq-bar:nth-child(3) { animation-delay: 0.3s; }
+    .eq-bar:nth-child(4) { animation-delay: 0.45s; }
+
+    .node-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      z-index: 12;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      white-space: nowrap;
+    }
+    .node-pin:hover {
+      transform: translate(-50%, -56%) scale(1.06);
+      z-index: 25;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(241, 245, 249, 0.6);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.6);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.85);
+    }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- 3D WebGL Canvas -->
+  <div id="canvas-container"></div>
+
+  <!-- 3D Projected Island Badges -->
+  <div id="labels-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+  <!-- Top Navigation & Control Header -->
+  <header class="fixed top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- Title Banner (Click to read English Title) -->
+    <div id="banner-title-card"
+         data-speak="Lesson 2: Solving Systems of Linear Equations in Two Variables"
+         class="study-card cursor-pointer pointer-events-auto glass-surface rounded-2xl px-3.5 py-2 flex items-center gap-3 max-w-full lg:max-w-lg">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 via-indigo-600 to-emerald-500 text-white flex items-center justify-center font-black text-base shadow-md shrink-0 font-display">
+        3D
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <span id="header-badge" class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
+            Lesson 2 • Interactive 3D
+          </span>
+          <span class="hidden sm:inline-flex items-center gap-1 text-[11px] text-blue-600 font-semibold">
+            🔊 Click to listen (EN)
+          </span>
+        </div>
+        <h1 id="header-main-title" class="text-xs sm:text-sm font-extrabold text-slate-900 truncate mt-0.5 font-display">
+          Solving Systems of Linear Equations in Two Variables
+        </h1>
+        <p id="header-sub-title" class="text-[11px] font-semibold text-indigo-700 truncate hidden">
+          Bài 2: Giải hệ hai phương trình bậc nhất hai ẩn
+        </p>
+      </div>
+    </div>
+
+    <!-- Language Display Switcher & English TTS Controls -->
+    <div class="pointer-events-auto glass-surface rounded-2xl p-1.5 flex items-center gap-1.5 flex-wrap">
+      <!-- 3-Mode Language Switcher -->
+      <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200" role="group" aria-label="Language Display Mode">
+        <button id="lang-en" type="button" onclick="setLanguageMode('en')" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 bg-indigo-600 text-white shadow-sm">
+          <span>🇬🇧</span><span>English</span>
+        </button>
+        <button id="lang-both" type="button" onclick="setLanguageMode('both')" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 text-slate-600 hover:text-slate-900">
+          <span>🌐</span><span>Song ngữ EN/VI</span>
+        </button>
+        <button id="lang-vi" type="button" onclick="setLanguageMode('vi')" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 text-slate-600 hover:text-slate-900">
+          <span>🇻🇳</span><span>Tiếng Việt</span>
+        </button>
+      </div>
+
+      <!-- Active Speech Indicator -->
+      <div id="speaking-pill" class="hidden items-center gap-2 px-2.5 py-1 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold">
+        <div class="flex items-center gap-0.5 h-3.5">
+          <span class="eq-bar"></span>
+          <span class="eq-bar"></span>
+          <span class="eq-bar"></span>
+          <span class="eq-bar"></span>
+        </div>
+        <span id="speaking-label" class="max-w-[125px] truncate">Reading EN...</span>
+        <button type="button" onclick="stopSpeech()" title="Stop reading" class="p-0.5 rounded-md hover:bg-blue-200 text-blue-800">
+          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8 7a1 1 0 00-1 1v4a1 1 0 001 1h4a1 1 0 001-1V8a1 1 0 00-1-1H8z" clip-rule="evenodd"/></svg>
+        </button>
+      </div>
+
+      <!-- English Speech Speed Toggle -->
+      <button id="btn-speed" type="button" onclick="toggleSpeed()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 transition" title="English Speech Speed">
+        <span>🐢</span>
+        <span id="speed-text">1.0x</span>
+      </button>
+
+      <!-- Auto-Read Toggle -->
+      <button id="btn-autoread" type="button" onclick="toggleAutoRead()" class="px-2.5 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-1.5 transition" title="Auto-read English when clicking 3D islands">
+        <span id="autoread-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span id="autoread-label">Auto EN: ON</span>
+      </button>
+
+      <!-- Reset Camera View -->
+      <button type="button" onclick="focusNode('hub')" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1 shadow-sm transition" title="Reset 3D Camera">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        <span id="btn-overview-text" class="hidden sm:inline">Overview</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Bottom 3D Island Navigation Dock -->
+  <nav class="fixed bottom-3 left-3 right-3 lg:right-auto z-30 flex items-center justify-center lg:justify-start overflow-x-auto pb-1 lg:pb-0 pointer-events-none">
+    <div class="pointer-events-auto glass-surface rounded-2xl p-1.5 flex items-center gap-1.5 shadow-lg">
+      <button type="button" onclick="focusNode('hub')" id="nav-hub" class="nav-pill px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition bg-indigo-600 text-white shadow">
+        <span>🎯</span><span data-nav="hub">Lesson 2</span>
+      </button>
+      <button type="button" onclick="focusNode('substitution')" id="nav-substitution" class="nav-pill px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition hover:bg-orange-50 text-orange-700">
+        <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span><span data-nav="substitution">1. Substitution</span>
+      </button>
+      <button type="button" onclick="focusNode('elimination')" id="nav-elimination" class="nav-pill px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition hover:bg-sky-50 text-sky-700">
+        <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span><span data-nav="elimination">2. Elimination</span>
+      </button>
+      <button type="button" onclick="focusNode('calculator')" id="nav-calculator" class="nav-pill px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition hover:bg-emerald-50 text-emerald-700">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span><span data-nav="calculator">3. Calculator & Sol.</span>
+      </button>
+      <button type="button" onclick="focusNode('vocab')" id="nav-vocab" class="nav-pill px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition hover:bg-purple-50 text-purple-700">
+        <span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span><span data-nav="vocab">4. Vocabulary</span>
+      </button>
+      <button type="button" onclick="focusNode('quiz')" id="nav-quiz" class="nav-pill px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition hover:bg-rose-50 text-rose-700">
+        <span>🧠</span><span data-nav="quiz">5. Quiz</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Live 3D Coordinate Graph Status Card (Left Bottom when viewing Calculator & Solutions) -->
+  <div id="live-3d-toast" class="hidden fixed bottom-16 left-3 z-20 glass-surface rounded-2xl p-3.5 w-[calc(100vw-1.5rem)] sm:w-[340px] border-2 border-emerald-200">
+    <div class="flex items-center justify-between mb-1.5">
+      <span class="text-xs font-extrabold text-emerald-900 uppercase tracking-wider flex items-center gap-1.5">
+        <span>📈</span> <span id="toast-3d-title">3D Coordinate Plane</span>
+      </span>
+      <span id="toast-3d-status" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">
+        Intersect (1 unique solution)
+      </span>
+    </div>
+    <p id="toast-3d-desc" class="text-[11px] text-slate-600 leading-relaxed">
+      Two lines intersect at a single red point on the 3D Oxy coordinate stage.
+    </p>
+  </div>
+
+  <!-- Offline / WebGL Fallback Banner (Only displayed if Three.js fails to load) -->
+  <div id="webgl-fallback-notice" class="hidden fixed top-20 left-3 z-20 glass-surface rounded-2xl p-3.5 max-w-xs border border-amber-300 bg-amber-50/95">
+    <p class="text-xs font-extrabold text-amber-900">2D Interactive Study Mode</p>
+    <p class="text-[11px] text-amber-800 mt-1">3D graphics engine is offline, but all interactive lessons, calculators, and English pronunciation remain 100% active.</p>
+  </div>
+
+  <!-- Right Learning & Practice Drawer -->
+  <aside id="detail-panel" class="fixed top-20 right-3 bottom-20 lg:bottom-4 w-[calc(100vw-1.5rem)] sm:w-[440px] md:w-[485px] z-20 glass-surface rounded-3xl flex flex-col overflow-hidden transition-all duration-300">
+    <!-- Drawer Header -->
+    <div id="panel-header" class="px-5 py-4 bg-gradient-to-r from-indigo-600 to-blue-600 text-white flex items-center justify-between shrink-0">
+      <div class="min-w-0 pr-2">
+        <span id="panel-tag" class="text-[11px] font-extrabold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">3D Interactive Mind Map</span>
+        <h2 id="panel-title" class="text-base sm:text-lg font-extrabold mt-1 leading-tight font-display">Lesson 2 Overview</h2>
+        <p id="panel-subtitle" class="text-xs text-white/90 mt-0.5 font-medium hidden">Bài 2: Giải hệ hai phương trình bậc nhất hai ẩn</p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="readCurrentPanel()" class="px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white transition flex items-center gap-1.5 text-xs font-bold" title="Read this section in English">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+          <span id="btn-read-all-text">Read EN</span>
+        </button>
+        <button type="button" onclick="togglePanelMinimize()" id="btn-minimize" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition" title="Minimize / Expand">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable Drawer Content -->
+    <div id="panel-body" class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-3.5"></div>
+  </aside>
+
+  <script>
+    // =========================================================================
+    // 1. CLEAN STRUCTURED DATA (NO COMPLEX INLINE ESCAPING NEEDED)
+    // =========================================================================
+    const LESSON_NODES = {
+      hub: {
+        id: "hub",
+        tagEn: "Lesson 2 • Central Hub",
+        tagVi: "Bài 2 • Trung tâm sơ đồ",
+        titleEn: "Solving Systems of Linear Equations in Two Variables",
+        titleVi: "Bài 2: Giải hệ hai phương trình bậc nhất hai ẩn",
+        navEn: "Lesson 2",
+        navVi: "Bài 2",
+        badgeEn: "🎯 Lesson 2: Mind Map",
+        badgeVi: "🎯 Bài 2: Sơ đồ 3D",
+        cardTitleEn: "LESSON 2",
+        cardTitleVi: "BÀI 2: GIẢI HỆ",
+        headerGradient: "from-indigo-600 via-blue-600 to-cyan-600",
+        speechEn: "Welcome to Lesson 2: Solving Systems of Linear Equations in Two Variables. Click any 3D floating island to explore the Substitution Method, Elimination Method, Calculator and Number of Solutions, or Math Vocabulary.",
+        cameraPos: { x: 0, y: 8.6, z: 15.6 },
+        targetPos: { x: 0, y: 1.2, z: 0 }
+      },
+      substitution: {
+        id: "substitution",
+        tagEn: "Branch 1 • Orange Island",
+        tagVi: "Nhánh 1 • Phương pháp thế",
+        titleEn: "Substitution Method",
+        titleVi: "Phương pháp thế (Substitution Method)",
+        navEn: "1. Substitution",
+        navVi: "1. PP Thế",
+        badgeEn: "1. Substitution Method",
+        badgeVi: "1. Phương pháp thế",
+        cardTitleEn: "SUBSTITUTION",
+        cardTitleVi: "PHƯƠNG PHÁP THẾ",
+        headerGradient: "from-orange-500 to-amber-500",
+        speechEn: "Substitution Method. Step 1: From one equation, express one variable in terms of the other. Step 2: Substitute this expression into the other equation to get an equation in one variable. Step 3: Solve the one-variable equation, substitute back to find the remaining variable, and state the solution.",
+        cameraPos: { x: -7.6, y: 6.2, z: 7.4 },
+        targetPos: { x: -5.2, y: 1.4, z: -2.5 }
+      },
+      elimination: {
+        id: "elimination",
+        tagEn: "Branch 2 • Blue Island",
+        tagVi: "Nhánh 2 • Phương pháp cộng đại số",
+        titleEn: "Elimination Method",
+        titleVi: "Phương pháp cộng đại số (Elimination Method)",
+        navEn: "2. Elimination",
+        navVi: "2. PP Cộng đại số",
+        badgeEn: "2. Elimination Method",
+        badgeVi: "2. PP Cộng đại số",
+        cardTitleEn: "ELIMINATION",
+        cardTitleVi: "CỘNG ĐẠI SỐ",
+        headerGradient: "from-sky-500 to-blue-600",
+        speechEn: "Elimination Method. For equal or opposite coefficients, add or subtract both sides to eliminate one variable. For different coefficients, multiply both sides of equations by suitable numbers to get equal or opposite coefficients. Finally, solve the resulting one-variable equation and deduce the system's solution.",
+        cameraPos: { x: 7.6, y: 6.2, z: 7.4 },
+        targetPos: { x: 5.2, y: 1.4, z: -2.5 }
+      },
+      calculator: {
+        id: "calculator",
+        tagEn: "Branch 3 • Green Island",
+        tagVi: "Nhánh 3 • Dùng máy tính cầm tay & Số nghiệm",
+        titleEn: "Using a Calculator & Number of Solutions",
+        titleVi: "Dùng máy tính cầm tay & Số nghiệm",
+        navEn: "3. Calculator & Sol.",
+        navVi: "3. MTCT & Nghiệm",
+        badgeEn: "3. Calculator & Solutions",
+        badgeVi: "3. MTCT & Số nghiệm",
+        cardTitleEn: "CALCULATOR",
+        cardTitleVi: "MTCT & SỐ NGHIỆM",
+        headerGradient: "from-emerald-500 to-green-600",
+        speechEn: "Using a Calculator and Number of Solutions. Calculator Function: Rewrite in form a x plus b y equals c, input coefficients. Signs for Number of Solutions: 1 unique solution when two lines intersect. No solution when two lines are parallel. Infinitely many solutions when two lines coincide.",
+        cameraPos: { x: 0, y: 6.8, z: 10.6 },
+        targetPos: { x: 0, y: 1.3, z: 4.5 }
+      },
+      vocab: {
+        id: "vocab",
+        tagEn: "Branch 4 • Purple Island",
+        tagVi: "Nhánh 4 • Từ vựng Toán Tiếng Anh",
+        titleEn: "Math Vocabulary – Lesson 2",
+        titleVi: "Từ vựng Toán Tiếng Anh – Bài 2 (10 thuật ngữ)",
+        navEn: "4. Vocabulary",
+        navVi: "4. Từ vựng (10)",
+        badgeEn: "4. Math Vocabulary (10)",
+        badgeVi: "4. Từ vựng Toán (10)",
+        cardTitleEn: "VOCABULARY",
+        cardTitleVi: "TỪ VỰNG TOÁN",
+        headerGradient: "from-purple-600 to-fuchsia-600",
+        speechEn: "Math Vocabulary for Lesson 2. Click any vocabulary card to hear its English pronunciation and example sentence.",
+        cameraPos: { x: 0, y: 9.0, z: -9.8 },
+        targetPos: { x: 0, y: 1.6, z: -5.4 }
+      },
+      quiz: {
+        id: "quiz",
+        tagEn: "Practice & Mastery",
+        tagVi: "Luyện tập củng cố",
+        titleEn: "Quick Quiz: Lesson 2 Mastery",
+        titleVi: "Kiểm tra nhanh kiến thức Bài 2",
+        navEn: "5. Quiz",
+        navVi: "5. Luyện tập",
+        badgeEn: "🧠 Quick Quiz",
+        badgeVi: "🧠 Kiểm tra nhanh",
+        cardTitleEn: "QUIZ",
+        cardTitleVi: "KIỂM TRA",
+        headerGradient: "from-rose-500 to-pink-600",
+        speechEn: "Quick Quiz. Answer the 5 questions to test your understanding of Lesson 2.",
+        cameraPos: { x: 0, y: 8.6, z: 15.6 },
+        targetPos: { x: 0, y: 1.2, z: 0 }
+      }
+    };
+
+    // Worked Example from Lesson 2 Poster: { x + 2y = 5 ; 3x - y = 1 } -> Solution: (1; 2)
+    const SUBSTITUTION_STEPS = [
+      {
+        titleEn: "Step 1: Express x in terms of y",
+        titleVi: "Bước 1: Biểu diễn ẩn x theo ẩn y từ phương trình (1)",
+        math: "x + 2y = 5  ⇒  x = 5 - 2y",
+        descEn: "From the first equation x plus 2 y equals 5, express x as 5 minus 2 y.",
+        descVi: "Từ phương trình thứ nhất x + 2y = 5, ta rút x = 5 - 2y."
+      },
+      {
+        titleEn: "Step 2: Substitute into the second equation",
+        titleVi: "Bước 2: Thế biểu thức của x vào phương trình (2)",
+        math: "3(5 - 2y) - y = 1  ⇔  15 - 7y = 1  ⇔  y = 2",
+        descEn: "Substitute x equals 5 minus 2 y into 3 x minus y equals 1 to get 15 minus 7 y equals 1, so y equals 2.",
+        descVi: "Thế x = 5 - 2y vào phương trình 3x - y = 1 ta được 15 - 7y = 1, giải ra được y = 2."
+      },
+      {
+        titleEn: "Step 3: Find x and state the solution",
+        titleVi: "Bước 3: Tìm ẩn x còn lại và kết luận nghiệm",
+        math: "x = 5 - 2(2) = 1   ⇒   Solution: (1; 2)",
+        descEn: "Substitute y equals 2 back into x equals 5 minus 2 y to get x equals 1. The unique solution is (1, 2).",
+        descVi: "Thay y = 2 vào x = 5 - 2y ta được x = 1. Vậy hệ phương trình có nghiệm duy nhất là (1; 2)."
+      }
+    ];
+
+    const ELIMINATION_CASES = {
+      opposite: {
+        nameEn: "Case A: Equal or opposite coefficients",
+        nameVi: "Trường hợp A: Hệ số của một ẩn bằng nhau hoặc đối nhau",
+        system: ["2x + y = 5", "3x - y = 5"],
+        steps: [
+          {
+            titleEn: "Step 1: Add both sides to eliminate y",
+            titleVi: "Bước 1: Cộng từng vế hai phương trình để triệt tiêu ẩn y",
+            math: "(2x + y) + (3x - y) = 5 + 5  ⇒  5x = 10  ⇒  x = 2",
+            descEn: "Since the coefficients of y are opposite, add both equations to eliminate y and get 5 x equals 10, so x equals 2.",
+            descVi: "Vì hệ số của y là +1 và -1 đối nhau, ta cộng từng vế hai phương trình được 5x = 10, suy ra x = 2."
+          },
+          {
+            titleEn: "Step 2: Deduce y and state the solution",
+            titleVi: "Bước 2: Thay x = 2 để tìm y và kết luận nghiệm",
+            math: "2(2) + y = 5  ⇒  y = 1   ⇒   Solution: (2; 1)",
+            descEn: "Substitute x equals 2 into the first equation to find y equals 1. The solution is (2, 1).",
+            descVi: "Thay x = 2 vào phương trình đầu tiên ta tìm được y = 1. Nghiệm của hệ là (2; 1)."
+          }
+        ]
+      },
+      different: {
+        nameEn: "Case B: Different coefficients",
+        nameVi: "Trường hợp B: Các hệ số của cùng một ẩn khác nhau",
+        system: ["x + 2y = 5", "3x - y = 1"],
+        steps: [
+          {
+            titleEn: "Step 1: Multiply the second equation by 2",
+            titleVi: "Bước 1: Nhân hai vế phương trình (2) với 2 để đưa về hệ số đối nhau",
+            math: "{ x + 2y = 5  ;  6x - 2y = 2 }",
+            descEn: "Multiply both sides of the second equation by 2 so that the coefficients of y become opposite: plus 2 and minus 2.",
+            descVi: "Nhân hai vế phương trình thứ hai với 2 để hệ số của y đối nhau (+2 và -2)."
+          },
+          {
+            titleEn: "Step 2: Add equations, solve for x and y",
+            titleVi: "Bước 2: Cộng từng vế, giải phương trình một ẩn và kết luận",
+            math: "7x = 7 ⇒ x = 1 ; y = 2  ⇒  Solution: (1; 2)",
+            descEn: "Add both equations to get 7 x equals 7, so x equals 1. Substitute back to find y equals 2. The solution is (1, 2).",
+            descVi: "Cộng từng vế được 7x = 7 nên x = 1. Thay ngược lại tìm được y = 2. Nghiệm duy nhất của hệ là (1; 2)."
+          }
+        ]
+      }
+    };
+
+    const VOCABULARY_LIST = [
+      {
+        id: 1,
+        en: "system of equations",
+        ipa: "/ˈsɪstəm əv ɪˈkweɪʒənz/",
+        vi: "hệ phương trình",
+        exampleEn: "We can solve a system of equations by substitution or elimination.",
+        exampleVi: "Ta có thể giải một hệ phương trình bằng phương pháp thế hoặc cộng đại số."
+      },
+      {
+        id: 2,
+        en: "linear equation",
+        ipa: "/ˈlɪniər ɪˈkweɪʒən/",
+        vi: "phương trình bậc nhất",
+        exampleEn: "ax + by = c is a linear equation in two variables.",
+        exampleVi: "ax + by = c là một phương trình bậc nhất hai ẩn."
+      },
+      {
+        id: 3,
+        en: "solution",
+        ipa: "/səˈluːʃən/",
+        vi: "nghiệm",
+        exampleEn: "Check whether the ordered pair (1, 2) is a solution.",
+        exampleVi: "Hãy kiểm tra xem cặp số (1; 2) có phải là một nghiệm hay không."
+      },
+      {
+        id: 4,
+        en: "solve",
+        ipa: "/sɒlv/",
+        vi: "giải (phương trình)",
+        exampleEn: "Solve the resulting one-variable equation first.",
+        exampleVi: "Hãy giải phương trình một ẩn nhận được trước tiên."
+      },
+      {
+        id: 5,
+        en: "substitution method",
+        ipa: "/ˌsʌbstɪˈtjuːʃən ˈmeθəd/",
+        vi: "phương pháp thế",
+        exampleEn: "Express x in terms of y when using the substitution method.",
+        exampleVi: "Biểu diễn x theo y khi sử dụng phương pháp thế."
+      },
+      {
+        id: 6,
+        en: "elimination method",
+        ipa: "/ɪˌlɪməˈneɪʃən ˈmeθəd/",
+        vi: "phương pháp cộng đại số",
+        exampleEn: "Add or subtract both sides in the elimination method.",
+        exampleVi: "Cộng hoặc trừ từng vế trong phương pháp cộng đại số."
+      },
+      {
+        id: 7,
+        en: "equivalent",
+        ipa: "/ɪˈkwɪvələnt/",
+        vi: "tương đương",
+        exampleEn: "Multiplying both sides by 2 gives an equivalent equation.",
+        exampleVi: "Nhân hai vế với 2 cho ta một phương trình tương đương."
+      },
+      {
+        id: 8,
+        en: "is a solution",
+        ipa: "/ɪz ə səˈluːʃən/",
+        vi: "là một nghiệm",
+        exampleEn: "(1, 2) is a solution of the system { x + 2y = 5 ; 3x - y = 1 }.",
+        exampleVi: "(1; 2) là một nghiệm của hệ phương trình { x + 2y = 5 ; 3x - y = 1 }."
+      },
+      {
+        id: 9,
+        en: "not a solution",
+        ipa: "/nɒt ə səˈluːʃən/",
+        vi: "không phải là nghiệm",
+        exampleEn: "(0, 0) is not a solution because 0 + 0 is not equal to 5.",
+        exampleVi: "(0; 0) không phải là nghiệm vì 0 + 0 khác 5."
+      },
+      {
+        id: 10,
+        en: "both equations",
+        ipa: "/boʊθ ɪˈkweɪʒənz/",
+        vi: "cả hai phương trình",
+        exampleEn: "A solution must make both equations true at the same time.",
+        exampleVi: "Một nghiệm phải làm cho cả hai phương trình cùng đúng."
+      }
+    ];
+
+    const QUIZ_QUESTIONS = [
+      {
+        qEn: "1. What is the first step in the Substitution Method?",
+        qVi: "1. Bước đầu tiên của Phương pháp thế là gì?",
+        options: [
+          { en: "Express one variable in terms of the other from one equation", vi: "Biểu diễn một ẩn theo ẩn kia từ một phương trình", correct: true },
+          { en: "Add both equations immediately", vi: "Cộng từng vế hai phương trình ngay lập tức", correct: false },
+          { en: "Divide both sides by zero", vi: "Chia hai vế cho 0", correct: false }
+        ],
+        expEn: "Correct! Step 1: From one equation, express one variable in terms of the other.",
+        expVi: "Chính xác! Bước 1: Từ một phương trình, biểu diễn một ẩn theo ẩn kia."
+      },
+      {
+        qEn: "2. In the Elimination Method, what should you do when coefficients are opposite?",
+        qVi: "2. Trong Phương pháp cộng đại số, ta làm gì khi hệ số của một ẩn đối nhau?",
+        options: [
+          { en: "Add both sides of the equations to eliminate that variable", vi: "Cộng từng vế hai phương trình để triệt tiêu ẩn đó", correct: true },
+          { en: "Multiply both equations by 0", vi: "Nhân cả hai phương trình với 0", correct: false },
+          { en: "Graph two parallel lines", vi: "Vẽ hai đường thẳng song song", correct: false }
+        ],
+        expEn: "Well done! When coefficients are opposite, adding both sides eliminates one variable.",
+        expVi: "Chính xác! Khi hệ số đối nhau, cộng từng vế hai phương trình sẽ triệt tiêu ẩn đó."
+      },
+      {
+        qEn: "3. What is the solution of the system { x + 2y = 5 ; 3x - y = 1 }?",
+        qVi: "3. Nghiệm của hệ phương trình { x + 2y = 5 ; 3x - y = 1 } là cặp số nào?",
+        options: [
+          { en: "(1, 2)", vi: "(1; 2)", correct: true },
+          { en: "(2, 1)", vi: "(2; 1)", correct: false },
+          { en: "No solution", vi: "Vô nghiệm", correct: false }
+        ],
+        expEn: "Awesome! Substitute x = 1 and y = 2: 1 + 2(2) = 5 and 3(1) - 2 = 1. Both equations are true!",
+        expVi: "Tuyệt vời! Thay x = 1, y = 2: 1 + 2(2) = 5 và 3(1) - 2 = 1. Cả hai phương trình đều đúng!"
+      },
+      {
+        qEn: "4. When a calculator displays 'No-Solution', what is the geometric position of the two lines?",
+        qVi: "4. Khi máy tính cầm tay hiển thị 'No-Solution', vị trí tương đối của hai đường thẳng là gì?",
+        options: [
+          { en: "Two lines are parallel", vi: "Hai đường thẳng song song", correct: true },
+          { en: "Two lines intersect at one point", vi: "Hai đường thẳng cắt nhau tại một điểm", correct: false },
+          { en: "Two lines coincide", vi: "Hai đường thẳng trùng nhau", correct: false }
+        ],
+        expEn: "Spot on! No solution means the two lines are parallel and never intersect.",
+        expVi: "Chính xác! Vô nghiệm tương ứng với hai đường thẳng song song."
+      },
+      {
+        qEn: "5. If two lines coincide, how many solutions does the system have?",
+        qVi: "5. Nếu hai đường thẳng trùng nhau, hệ phương trình có bao nhiêu nghiệm?",
+        options: [
+          { en: "Infinitely many solutions (Infinite Sol)", vi: "Vô số nghiệm (Infinite Sol)", correct: true },
+          { en: "1 unique solution", vi: "1 nghiệm duy nhất", correct: false },
+          { en: "No solution", vi: "Vô nghiệm", correct: false }
+        ],
+        expEn: "Perfect! Coincident lines share every point, giving infinitely many solutions.",
+        expVi: "Hoàn hảo! Hai đường thẳng trùng nhau có vô số điểm chung nên hệ có vô số nghiệm."
+      }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE & ENGLISH-ONLY TEXT-TO-SPEECH ENGINE
+    // =========================================================================
+    let langMode = "en"; // Default: 'en' | 'both' | 'vi'
+    let revealedTranslations = {};
+    let currentNodeId = "hub";
+    let speechRate = 1.0;
+    let autoReadEnabled = true;
+    let isPanelMinimized = false;
+    let activeSpeakingEl = null;
+    let enVoice = null;
+
+    // Interactive Lesson State
+    let subStepIdx = 0;
+    let elimCaseKey = "opposite";
+    let elimStepIdx = 0;
+    let calcModeState = "intersect";
+    let quizAnswers = {};
+
+    function initVoices() {
+      if (!("speechSynthesis" in window)) return;
+      const selectBestEnglishVoice = () => {
+        const voices = window.speechSynthesis.getVoices();
+        if (!voices || voices.length === 0) return;
+        enVoice =
+          voices.find(v => v.lang === "en-US" && (v.name.includes("Google") || v.name.includes("Natural") || v.name.includes("Samantha"))) ||
+          voices.find(v => v.lang === "en-US") ||
+          voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en")) ||
+          null;
+      };
+      selectBestEnglishVoice();
+      if (typeof window.speechSynthesis.onvoiceschanged !== "undefined") {
+        window.speechSynthesis.onvoiceschanged = selectBestEnglishVoice;
+      }
+    }
+
+    function formatEnglishSpeechText(raw) {
+      return String(raw || "")
+        .replace(/ax \+ by = c/gi, "a x plus b y equals c")
+        .replace(/a'x \+ b'y = c'/gi, "a prime x plus b prime y equals c prime")
+        .replace(/x \+ 2y = 5/gi, "x plus 2 y equals 5")
+        .replace(/3x - y = 1/gi, "3 x minus y equals 1")
+        .replace(/x = 5 - 2y/gi, "x equals 5 minus 2 y")
+        .replace(/15 - 7y = 1/gi, "15 minus 7 y equals 1")
+        .replace(/\(1, 2\)/g, "1, 2")
+        .replace(/\(2, 1\)/g, "2, 1")
+        .replace(/\(x, y\)/gi, "x, y")
+        .replace(/⇒/g, " implies ")
+        .replace(/⇔/g, " is equivalent to ");
+    }
+
+    function speakEnglish(enText, triggerEl = null) {
+      if (!("speechSynthesis" in window) || !enText) return;
+      try {
+        window.speechSynthesis.cancel();
+      } catch (e) {}
+
+      if (activeSpeakingEl) {
+        activeSpeakingEl.classList.remove("speaking-highlight");
+        activeSpeakingEl = null;
+      }
+
+      const utterance = new SpeechSynthesisUtterance(formatEnglishSpeechText(enText));
+      utterance.lang = "en-US";
+      utterance.rate = speechRate;
+      utterance.pitch = 1.02;
+      if (enVoice) utterance.voice = enVoice;
+
+      const pill = document.getElementById("speaking-pill");
+      const label = document.getElementById("speaking-label");
+
+      utterance.onstart = () => {
+        if (pill && label) {
+          pill.classList.remove("hidden");
+          pill.classList.add("flex");
+          label.textContent = "🇬🇧 " + enText;
+        }
+        if (triggerEl) {
+          activeSpeakingEl = triggerEl;
+          triggerEl.classList.add("speaking-highlight");
+        }
+      };
+
+      const cleanup = () => {
+        if (pill) {
+          pill.classList.add("hidden");
+          pill.classList.remove("flex");
+        }
+        if (activeSpeakingEl) {
+          activeSpeakingEl.classList.remove("speaking-highlight");
+          activeSpeakingEl = null;
+        }
+      };
+
+      utterance.onend = cleanup;
+      utterance.onerror = cleanup;
+
+      try {
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {
+        cleanup();
+      }
+    }
+
+    function stopSpeech() {
+      if ("speechSynthesis" in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch (e) {}
+      }
+      const pill = document.getElementById("speaking-pill");
+      if (pill) {
+        pill.classList.add("hidden");
+        pill.classList.remove("flex");
+      }
+      if (activeSpeakingEl) {
+        activeSpeakingEl.classList.remove("speaking-highlight");
+        activeSpeakingEl = null;
+      }
+    }
+
+    function setLanguageMode(mode) {
+      langMode = mode;
+
+      document.querySelectorAll(".lang-btn").forEach(btn => {
+        btn.className = "lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 text-slate-600 hover:text-slate-900";
+      });
+      const activeBtn = document.getElementById("lang-" + mode);
+      if (activeBtn) {
+        activeBtn.className = "lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 bg-indigo-600 text-white shadow-sm";
+      }
+
+      const hMain = document.getElementById("header-main-title");
+      const hSub = document.getElementById("header-sub-title");
+      const hBadge = document.getElementById("header-badge");
+      const btnOverview = document.getElementById("btn-overview-text");
+      const btnReadAll = document.getElementById("btn-read-all-text");
+      const autoLabel = document.getElementById("autoread-label");
+
+      if (mode === "en") {
+        hBadge.textContent = "Lesson 2 • Interactive 3D";
+        hMain.textContent = "Solving Systems of Linear Equations in Two Variables";
+        hSub.classList.add("hidden");
+        btnOverview.textContent = "Overview";
+        btnReadAll.textContent = "Read EN";
+        autoLabel.textContent = autoReadEnabled ? "Auto EN: ON" : "Auto EN: OFF";
+      } else if (mode === "vi") {
+        hBadge.textContent = "Bài 2 • Hiển thị Tiếng Việt";
+        hMain.textContent = "Giải hệ hai phương trình bậc nhất hai ẩn";
+        hSub.classList.add("hidden");
+        btnOverview.textContent = "Toàn cảnh";
+        btnReadAll.textContent = "Đọc EN";
+        autoLabel.textContent = autoReadEnabled ? "Tự đọc EN: BẬT" : "Tự đọc EN: TẮT";
+      } else {
+        hBadge.textContent = "Lesson 2 • Song ngữ EN / VI";
+        hMain.textContent = "Solving Systems of Linear Equations in Two Variables";
+        hSub.classList.remove("hidden");
+        hSub.textContent = "Bài 2: Giải hệ hai phương trình bậc nhất hai ẩn";
+        btnOverview.textContent = "Toàn cảnh";
+        btnReadAll.textContent = "Đọc EN";
+        autoLabel.textContent = autoReadEnabled ? "Tự đọc EN: BẬT" : "Tự đọc EN: TẮT";
+      }
+
+      document.querySelectorAll("[data-nav]").forEach(el => {
+        const id = el.getAttribute("data-nav");
+        const node = LESSON_NODES[id];
+        if (node) el.textContent = mode === "vi" ? node.navVi : node.navEn;
+      });
+
+      update3DLanguageVisuals();
+      update3DGraphStatusToast();
+      renderPanelContent(currentNodeId);
+    }
+
+    function isViVisible(cardKey) {
+      if (langMode === "vi" || langMode === "both") return true;
+      return Boolean(revealedTranslations[cardKey]);
+    }
+
+    function toggleSpeed() {
+      speechRate = speechRate === 1.0 ? 0.75 : 1.0;
+      document.getElementById("speed-text").textContent = speechRate === 1.0 ? "1.0x" : "0.75x";
+      speakEnglish(speechRate === 1.0 ? "Normal reading speed." : "Slow reading speed.");
+    }
+
+    function toggleAutoRead() {
+      autoReadEnabled = !autoReadEnabled;
+      const btn = document.getElementById("btn-autoread");
+      const dot = document.getElementById("autoread-dot");
+      const label = document.getElementById("autoread-label");
+      if (autoReadEnabled) {
+        btn.className = "px-2.5 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-1.5 transition";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+        label.textContent = langMode === "en" ? "Auto EN: ON" : "Tự đọc EN: BẬT";
+      } else {
+        btn.className = "px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-600 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition";
+        dot.className = "w-2 h-2 rounded-full bg-slate-400";
+        label.textContent = langMode === "en" ? "Auto EN: OFF" : "Tự đọc EN: TẮT";
+        stopSpeech();
+      }
+    }
+
+    function togglePanelMinimize() {
+      isPanelMinimized = !isPanelMinimized;
+      const body = document.getElementById("panel-body");
+      const panel = document.getElementById("detail-panel");
+      const icon = document.getElementById("btn-minimize");
+      if (isPanelMinimized) {
+        body.classList.add("hidden");
+        panel.classList.remove("bottom-20", "lg:bottom-4");
+        icon.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 15l7-7 7 7"/></svg>';
+      } else {
+        body.classList.remove("hidden");
+        panel.classList.add("bottom-20", "lg:bottom-4");
+        icon.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>';
+      }
+    }
+
+    function readCurrentPanel() {
+      const node = LESSON_NODES[currentNodeId];
+      if (node) speakEnglish(node.speechEn);
+    }
+
+    // =========================================================================
+    // 3. SAFE EVENT DELEGATION & STUDY PANEL RENDERER
+    // =========================================================================
+    function escapeAttr(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function renderCardActions(cardKey, enSpeech) {
+      const showTransBtn = langMode === "en";
+      const isTranslated = Boolean(revealedTranslations[cardKey]);
+
+      return `
+        <div class="flex items-center gap-1.5 shrink-0 ml-2">
+          ${showTransBtn ? `
+            <button type="button"
+                    data-action="toggle-translate"
+                    data-card-key="${escapeAttr(cardKey)}"
+                    class="px-2 py-1 rounded-lg text-[11px] font-bold border transition ${isTranslated ? "bg-amber-100 border-amber-300 text-amber-800" : "bg-white hover:bg-amber-50 border-slate-200 text-slate-600"}"
+                    title="Dịch sang tiếng Việt">
+              ${isTranslated ? "Ẩn dịch" : "🇻🇳 Dịch"}
+            </button>
+          ` : ""}
+          <button type="button"
+                  data-action="speak-en"
+                  data-speak="${escapeAttr(enSpeech)}"
+                  class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm transition"
+                  title="Listen in English">
+            <span>🔊</span><span>EN</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function renderPanelContent(nodeId) {
+      const node = LESSON_NODES[nodeId];
+      if (!node) return;
+
+      const header = document.getElementById("panel-header");
+      header.className = "px-5 py-4 bg-gradient-to-r " + node.headerGradient + " text-white flex items-center justify-between shrink-0";
+
+      document.getElementById("panel-tag").textContent = langMode === "vi" ? node.tagVi : node.tagEn;
+      document.getElementById("panel-title").textContent = langMode === "vi" ? node.titleVi : node.titleEn;
+
+      const subEl = document.getElementById("panel-subtitle");
+      if (langMode === "both") {
+        subEl.classList.remove("hidden");
+        subEl.textContent = node.titleVi;
+      } else {
+        subEl.classList.add("hidden");
+      }
+
+      const toast = document.getElementById("live-3d-toast");
+      if (nodeId === "calculator") toast.classList.remove("hidden");
+      else toast.classList.add("hidden");
+
+      document.querySelectorAll(".nav-pill").forEach(btn => {
+        btn.classList.remove("bg-indigo-600", "bg-orange-500", "bg-sky-600", "bg-emerald-600", "bg-purple-600", "bg-rose-600", "text-white", "shadow");
+      });
+      const activeNav = document.getElementById("nav-" + nodeId);
+      if (activeNav) {
+        const bgMap = {
+          hub: "bg-indigo-600",
+          substitution: "bg-orange-500",
+          elimination: "bg-sky-600",
+          calculator: "bg-emerald-600",
+          vocab: "bg-purple-600",
+          quiz: "bg-rose-600"
+        };
+        activeNav.classList.add(bgMap[nodeId], "text-white", "shadow");
+      }
+
+      const body = document.getElementById("panel-body");
+
+      // TAB 0: HUB OVERVIEW
+      if (nodeId === "hub") {
+        const introSpeech = "Click any 3D floating island to explore the 3 methods for solving systems of linear equations, or click EN to listen to English pronunciation.";
+        body.innerHTML = `
+          <div data-speak="${escapeAttr(introSpeech)}"
+               class="study-card cursor-pointer p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-start justify-between">
+            <div>
+              <span class="text-[11px] font-extrabold text-indigo-700 uppercase tracking-wide">
+                ${langMode === "vi" ? "Hướng dẫn sử dụng mô hình 3D" : "How to use this 3D Mind Map"}
+              </span>
+              ${langMode !== "vi" ? `<p class="text-xs sm:text-sm text-slate-800 font-medium mt-1 leading-relaxed">Click any <strong>3D floating island</strong> to study the 3 methods for solving systems of linear equations, or click <strong>🔊 EN</strong> to listen.</p>` : ""}
+              ${isViVisible("hub-intro") ? `<p class="text-xs text-indigo-800 font-medium mt-1 leading-relaxed">Chạm vào từng <strong>đảo kiến thức 3D</strong> để học 3 phương pháp giải hệ phương trình, bấm <strong>🔊 EN</strong> để nghe phát âm tiếng Anh hoặc dùng nút <strong>🇻🇳 Dịch</strong> để xem nghĩa tiếng Việt.</p>` : ""}
+            </div>
+            ${renderCardActions("hub-intro", introSpeech)}
+          </div>
+
+          <div class="grid grid-cols-1 gap-2.5">
+            <button type="button" onclick="focusNode('substitution')" class="text-left p-3.5 rounded-2xl bg-orange-50 hover:bg-orange-100/80 border border-orange-200 transition flex items-center justify-between group">
+              <div>
+                <span class="text-[11px] font-bold text-orange-600 uppercase">${langMode === "vi" ? "1. Nhánh màu cam • 3 Bước giải" : "1. Orange Branch • 3 Steps"}</span>
+                <h3 class="text-sm font-extrabold text-slate-900 font-display">${langMode === "vi" ? "Phương pháp thế (Substitution Method)" : "Substitution Method"}</h3>
+                ${langMode === "both" ? `<p class="text-xs text-slate-600 mt-0.5">Phương pháp thế + Mô phỏng giải từng bước hệ { x + 2y = 5 ; 3x - y = 1 }</p>` : ""}
+              </div>
+              <span class="text-orange-500 font-bold group-hover:translate-x-1 transition">→</span>
+            </button>
+
+            <button type="button" onclick="focusNode('elimination')" class="text-left p-3.5 rounded-2xl bg-sky-50 hover:bg-sky-100/80 border border-sky-200 transition flex items-center justify-between group">
+              <div>
+                <span class="text-[11px] font-bold text-sky-600 uppercase">${langMode === "vi" ? "2. Nhánh màu xanh dương • Cân bằng đại số" : "2. Blue Branch • Algebraic Balance"}</span>
+                <h3 class="text-sm font-extrabold text-slate-900 font-display">${langMode === "vi" ? "Phương pháp cộng đại số (Elimination Method)" : "Elimination Method"}</h3>
+                ${langMode === "both" ? `<p class="text-xs text-slate-600 mt-0.5">Phương pháp cộng đại số: Hệ số bằng/đối nhau & Hệ số khác nhau</p>` : ""}
+              </div>
+              <span class="text-sky-500 font-bold group-hover:translate-x-1 transition">→</span>
+            </button>
+
+            <button type="button" onclick="focusNode('calculator')" class="text-left p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 transition flex items-center justify-between group">
+              <div>
+                <span class="text-[11px] font-bold text-emerald-600 uppercase">${langMode === "vi" ? "3. Nhánh màu xanh lá • MTCT & Đồ thị 3D" : "3. Green Branch • Calculator & 3D Lines"}</span>
+                <h3 class="text-sm font-extrabold text-slate-900 font-display">${langMode === "vi" ? "Dùng máy tính cầm tay & Số nghiệm" : "Using a Calculator & Number of Solutions"}</h3>
+                ${langMode === "both" ? `<p class="text-xs text-slate-600 mt-0.5">Mô phỏng bấm máy tính Casio & 3 dấu hiệu số nghiệm trên đồ thị 3D</p>` : ""}
+              </div>
+              <span class="text-emerald-500 font-bold group-hover:translate-x-1 transition">→</span>
+            </button>
+
+            <button type="button" onclick="focusNode('vocab')" class="text-left p-3.5 rounded-2xl bg-purple-50 hover:bg-purple-100/80 border border-purple-200 transition flex items-center justify-between group">
+              <div>
+                <span class="text-[11px] font-bold text-purple-600 uppercase">${langMode === "vi" ? "4. Nhánh màu tím • Phiên âm IPA & Ghi nhớ" : "4. Purple Branch • IPA & Remember"}</span>
+                <h3 class="text-sm font-extrabold text-slate-900 font-display">${langMode === "vi" ? "10 Thuật ngữ Toán Tiếng Anh Bài 2" : "10 Essential Math Vocabulary Terms"}</h3>
+                ${langMode === "both" ? `<p class="text-xs text-slate-600 mt-0.5">Bảng từ vựng Toán song ngữ có phiên âm IPA & khung ghi nhớ</p>` : ""}
+              </div>
+              <span class="text-purple-500 font-bold group-hover:translate-x-1 transition">→</span>
+            </button>
+          </div>
+        `;
+      }
+
+      // TAB 1: SUBSTITUTION METHOD
+      else if (nodeId === "substitution") {
+        const s1Speech = "Step 1: From one equation, express one variable in terms of the other.";
+        const s2Speech = "Step 2: Substitute this expression into the other equation to get an equation in one variable.";
+        const s3Speech = "Step 3: Solve the one-variable equation, substitute back to find the remaining variable, and state the solution.";
+        const curStep = SUBSTITUTION_STEPS[subStepIdx];
+
+        body.innerHTML = `
+          <div data-speak="${escapeAttr(s1Speech)}"
+               class="study-card cursor-pointer p-3.5 rounded-2xl bg-orange-50 border border-orange-200 flex items-start justify-between">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange-600">${langMode === "vi" ? "Bước 1" : "Step 1"}</span>
+              ${langMode !== "vi" ? `<p class="text-xs sm:text-sm font-bold text-slate-900 mt-0.5">From one equation, express one variable in terms of the other.</p>` : ""}
+              ${isViVisible("sub-1") ? `<p class="text-xs text-slate-700 font-medium mt-0.5">Từ một phương trình, biểu diễn một ẩn theo ẩn kia.</p>` : ""}
+            </div>
+            ${renderCardActions("sub-1", s1Speech)}
+          </div>
+
+          <div data-speak="${escapeAttr(s2Speech)}"
+               class="study-card cursor-pointer p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-start justify-between">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">${langMode === "vi" ? "Bước 2" : "Step 2"}</span>
+              ${langMode !== "vi" ? `<p class="text-xs sm:text-sm font-bold text-slate-900 mt-0.5">Substitute this expression into the other equation to get an equation in one variable.</p>` : ""}
+              ${isViVisible("sub-2") ? `<p class="text-xs text-slate-700 font-medium mt-0.5">Thế vào phương trình còn lại để được PT một ẩn.</p>` : ""}
+            </div>
+            ${renderCardActions("sub-2", s2Speech)}
+          </div>
+
+          <div data-speak="${escapeAttr(s3Speech)}"
+               class="study-card cursor-pointer p-3.5 rounded-2xl bg-yellow-50 border border-yellow-200 flex items-start justify-between">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-yellow-700">${langMode === "vi" ? "Bước 3" : "Step 3"}</span>
+              ${langMode !== "vi" ? `<p class="text-xs sm:text-sm font-bold text-slate-900 mt-0.5">Solve the one-variable equation, substitute back to find the remaining variable, and state the solution.</p>` : ""}
+              ${isViVisible("sub-3") ? `<p class="text-xs text-slate-700 font-medium mt-0.5">Giải PT một ẩn rồi tìm ẩn còn lại, kết luận nghiệm.</p>` : ""}
+            </div>
+            ${renderCardActions("sub-3", s3Speech)}
+          </div>
+
+          <!-- Worked Example Stepper -->
+          <div class="p-4 rounded-2xl bg-white border-2 border-orange-200 shadow-sm space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-1">
+              <span class="text-xs font-extrabold text-orange-700 uppercase tracking-wider">
+                🧪 ${langMode === "vi" ? "Ví dụ minh họa trên sơ đồ:" : "Worked Example Stepper:"}
+              </span>
+              <span class="font-math text-xs font-bold bg-orange-100 text-orange-900 px-2.5 py-1 rounded-lg">
+                { x + 2y = 5 ; 3x - y = 1 }
+              </span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5">
+              ${[0, 1, 2].map(i => `
+                <button type="button" onclick="setSubStep(${i})" class="py-1.5 rounded-xl text-xs font-extrabold transition ${subStepIdx === i ? "bg-orange-500 text-white shadow" : "bg-orange-50 text-orange-700 hover:bg-orange-100"}">
+                  ${langMode === "vi" ? "Bước " + (i + 1) : "Step " + (i + 1)}
+                </button>
+              `).join("")}
+            </div>
+
+            <div data-speak="${escapeAttr(curStep.descEn)}"
+                 class="study-card cursor-pointer p-3 rounded-xl bg-orange-50/70 border border-orange-200 space-y-1.5">
+              <div class="flex items-start justify-between">
+                <p class="text-xs font-extrabold text-orange-900">
+                  ${langMode === "vi" ? curStep.titleVi : curStep.titleEn}
+                </p>
+                ${renderCardActions("sub-ex-" + subStepIdx, curStep.descEn)}
+              </div>
+              <div class="font-math text-xs sm:text-sm font-extrabold text-slate-900 bg-white px-3 py-2 rounded-lg border border-orange-200">
+                ${curStep.math}
+              </div>
+              ${langMode !== "vi" ? `<p class="text-xs text-slate-700">${curStep.descEn}</p>` : ""}
+              ${isViVisible("sub-ex-" + subStepIdx) ? `<p class="text-xs text-orange-900 font-medium">${curStep.descVi}</p>` : ""}
+            </div>
+          </div>
+        `;
+      }
+
+      // TAB 2: ELIMINATION METHOD
+      else if (nodeId === "elimination") {
+        const e1Speech = "Equal or opposite coefficients: Add or subtract both sides to eliminate one variable.";
+        const e2Speech = "Different coefficients: Multiply both sides of equations by suitable numbers to get equal or opposite coefficients.";
+        const e3Speech = "Solve the resulting one-variable equation and deduce the system's solution.";
+        const activeCase = ELIMINATION_CASES[elimCaseKey];
+        const curElimStep = activeCase.steps[elimStepIdx];
+
+        body.innerHTML = `
+          <div data-speak="${escapeAttr(e1Speech)}"
+               class="study-card cursor-pointer p-3.5 rounded-2xl bg-sky-50 border border-sky-200 flex items-start justify-between">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-600">
+                ${langMode === "vi" ? "1. Hệ số bằng nhau hoặc đối nhau" : "1. Equal or Opposite Coefficients"}
+              </span>
+              ${langMode !== "vi" ? `<p class="text-xs sm:text-sm font-bold text-slate-900 mt-0.5">Add or subtract both sides to eliminate one variable.</p>` : ""}
+              ${isViVisible("elim-1") ? `<p class="text-xs text-slate-700 font-medium mt-0.5">Cộng/trừ từng vế để triệt tiêu một ẩn.</p>` : ""}
+            </div>
+            ${renderCardActions("elim-1", e1Speech)}
+          </div>
+
+          <div data-speak="${escapeAttr(e2Speech)}"
+               class="study-card cursor-pointer p-3.5 rounded-2xl bg-blue-50 border border-blue-200 flex items-start justify-between">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-600">
+                ${langMode === "vi" ? "2. Hệ số khác nhau" : "2. Different Coefficients"}
+              </span>
+              ${langMode !== "vi" ? `<p class="text-xs sm:text-sm font-bold text-slate-900 mt-0.5">Multiply both sides of equations by suitable numbers to get equal/opposite coefficients.</p>` : ""}
+              ${isViVisible("elim-2") ? `<p class="text-xs text-slate-700 font-medium mt-0.5">Nhân hai vế với số thích hợp để đưa về cùng hệ số.</p>` : ""}
+            </div>
+            ${renderCardActions("elim-2", e2Speech)}
+          </div>
+
+          <div data-speak="${escapeAttr(e3Speech)}"
+               class="study-card cursor-pointer p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-start justify-between">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">
+                ${langMode === "vi" ? "3. Giải phương trình một ẩn & kết luận" : "3. Solve & Deduce Solution"}
+              </span>
+              ${langMode !== "vi" ? `<p class="text-xs sm:text-sm font-bold text-slate-900 mt-0.5">Solve the resulting one-variable equation and deduce the system's solution.</p>` : ""}
+              ${isViVisible("elim-3") ? `<p class="text-xs text-slate-700 font-medium mt-0.5">Giải phương trình một ẩn nhận được và suy ra nghiệm của hệ.</p>` : ""}
+            </div>
+            ${renderCardActions("elim-3", e3Speech)}
+          </div>
+
+          <!-- Interactive Elimination Lab -->
+          <div class="p-4 rounded-2xl bg-white border-2 border-sky-200 shadow-sm space-y-2.5">
+            <span class="text-xs font-extrabold text-sky-800 uppercase tracking-wider block">
+              ⚖️ ${langMode === "vi" ? "Thực hành Cộng đại số:" : "Interactive Elimination Lab:"}
+            </span>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" onclick="setElimCase('opposite')" class="p-2 rounded-xl text-xs font-bold border transition ${elimCaseKey === "opposite" ? "bg-sky-600 text-white border-sky-600" : "bg-sky-50 text-sky-800 border-sky-200"}">
+                ${langMode === "vi" ? "Hệ số đối nhau" : "Opposite Coeff."}
+              </button>
+              <button type="button" onclick="setElimCase('different')" class="p-2 rounded-xl text-xs font-bold border transition ${elimCaseKey === "different" ? "bg-sky-600 text-white border-sky-600" : "bg-sky-50 text-sky-800 border-sky-200"}">
+                ${langMode === "vi" ? "Hệ số khác nhau" : "Different Coeff."}
+              </button>
+            </div>
+
+            <div class="font-math text-xs font-extrabold text-slate-900 bg-slate-100 px-3 py-2 rounded-xl border border-slate-200">
+              { ${activeCase.system[0]}  ;  ${activeCase.system[1]} }
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5">
+              ${[0, 1].map(i => `
+                <button type="button" onclick="setElimStep(${i})" class="py-1.5 rounded-xl text-xs font-extrabold transition ${elimStepIdx === i ? "bg-blue-600 text-white shadow" : "bg-blue-50 text-blue-700 hover:bg-blue-100"}">
+                  ${langMode === "vi" ? "Bước " + (i + 1) : "Step " + (i + 1)}
+                </button>
+              `).join("")}
+            </div>
+
+            <div data-speak="${escapeAttr(curElimStep.descEn)}"
+                 class="study-card cursor-pointer p-3 rounded-xl bg-sky-50/70 border border-sky-200 space-y-1.5">
+              <div class="flex items-start justify-between">
+                <p class="text-xs font-extrabold text-sky-900">
+                  ${langMode === "vi" ? curElimStep.titleVi : curElimStep.titleEn}
+                </p>
+                ${renderCardActions("elim-ex-" + elimCaseKey + "-" + elimStepIdx, curElimStep.descEn)}
+              </div>
+              <div class="font-math text-xs sm:text-sm font-extrabold text-slate-900 bg-white px-3 py-2 rounded-lg border border-sky-200">
+                ${curElimStep.math}
+              </div>
+              ${langMode !== "vi" ? `<p class="text-xs text-slate-700">${curElimStep.descEn}</p>` : ""}
+              ${isViVisible("elim-ex-" + elimCaseKey + "-" + elimStepIdx) ? `<p class="text-xs text-sky-900 font-medium">${curElimStep.descVi}</p>` : ""}
+            </div>
+          </div>
+        `;
+      }
+
+      // TAB 3: USING A CALCULATOR & NUMBER OF SOLUTIONS
+      else if (nodeId === "calculator") {
+        const calcFuncSpeech = "Calculator Function: Rewrite in form a x plus b y equals c, input coefficients.";
+        const calcDisplays = {
+          intersect: {
+            screenTop: "Simul Equation: 2 Unknowns",
+            screenMain: "X = 1   ;   Y = 2",
+            color: "text-emerald-300"
+          },
+          parallel: {
+            screenTop: "Simul Equation: 2 Unknowns",
+            screenMain: "No-Solution",
+            color: "text-rose-400"
+          },
+          coincide: {
+            screenTop: "Simul Equation: 2 Unknowns",
+            screenMain: "Infinite Sol",
+            color: "text-amber-300"
+          }
+        };
+        const activeCalc = calcDisplays[calcModeState];
+
+        body.innerHTML = `
+          <div data-speak="${escapeAttr(calcFuncSpeech)}"
+               class="study-card cursor-pointer p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-start justify-between">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
+                ${langMode === "vi" ? "1. Chức năng máy tính cầm tay (MTCT)" : "1. Calculator Function"}
+              </span>
+              ${langMode !== "vi" ? `<p class="text-xs sm:text-sm font-bold text-slate-900 mt-0.5">Rewrite in form <span class="font-math text-emerald-700">ax + by = c</span>, input coefficients.</p>` : ""}
+              ${isViVisible("calc-1") ? `<p class="text-xs text-slate-700 font-medium mt-0.5">Chuyển về dạng <span class="font-math font-bold text-emerald-700">ax + by = c</span>, nhập các hệ số.</p>` : ""}
+            </div>
+            ${renderCardActions("calc-1", calcFuncSpeech)}
+          </div>
+
+          <!-- Casio fx-580VN X Simulator -->
+          <div class="p-4 rounded-2xl bg-slate-900 text-white border-2 border-slate-700 shadow-lg space-y-2.5">
+            <div class="flex items-center justify-between text-[11px] text-slate-400 font-bold">
+              <span>CASIO fx-580VN X SIMULATOR</span>
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-emerald-400 font-math">MENU → 9 → 1 → 2</span>
+            </div>
+            <div class="p-3 rounded-xl bg-[#1a2b22] border-2 border-[#395545] font-math space-y-1">
+              <div class="text-[11px] text-emerald-200/70">${activeCalc.screenTop}</div>
+              <div class="text-base sm:text-lg font-extrabold ${activeCalc.color} tracking-wide">${activeCalc.screenMain}</div>
+            </div>
+            <p class="text-[11px] text-slate-300">
+              ${langMode === "vi" ? "Bấm chọn 1 trong 3 trường hợp bên dưới để xem màn hình MTCT & mô hình 3D:" : "Select a case below to sync Calculator output with 3D lines:"}
+            </p>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-white border border-emerald-200 space-y-2 shadow-sm">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 block">
+              ${langMode === "vi" ? "2. Dấu hiệu số nghiệm (Kích chọn để mô phỏng 3D)" : "2. Signs for Number of Solutions (Click to Simulate)"}
+            </span>
+
+            <div onclick="setCalculatorCase('intersect')"
+                 class="study-card cursor-pointer p-3 rounded-xl ${calcModeState === "intersect" ? "bg-blue-100 border-blue-400" : "bg-blue-50/70 border-blue-200"} border flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-3 h-3 rounded-full bg-emerald-500 shrink-0"></span>
+                <div>
+                  <p class="text-xs sm:text-sm font-extrabold text-slate-900">
+                    ${langMode === "vi" ? "1 nghiệm duy nhất (hai đường thẳng cắt nhau)" : "1 unique solution <span class='text-blue-700'>(two lines intersect)</span>"}
+                  </p>
+                  ${langMode === "both" ? `<p class="text-xs text-slate-600">1 nghiệm duy nhất (hai đường thẳng cắt nhau)</p>` : ""}
+                </div>
+              </div>
+              ${renderCardActions("calc-c1", "1 unique solution: two lines intersect.")}
+            </div>
+
+            <div onclick="setCalculatorCase('parallel')"
+                 class="study-card cursor-pointer p-3 rounded-xl ${calcModeState === "parallel" ? "bg-rose-100 border-rose-400" : "bg-rose-50/70 border-rose-200"} border flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-3 h-3 rounded-full bg-rose-500 shrink-0"></span>
+                <div>
+                  <p class="text-xs sm:text-sm font-extrabold text-slate-900">
+                    ${langMode === "vi" ? "Vô nghiệm \"No-Solution\" (hai đường thẳng song song)" : "No solution <span class='text-rose-700'>(two lines are parallel)</span>"}
+                  </p>
+                  ${langMode === "both" ? `<p class="text-xs text-slate-600">Vô nghiệm "No-Solution" (hai đường thẳng song song)</p>` : ""}
+                </div>
+              </div>
+              ${renderCardActions("calc-c2", "No solution: two lines are parallel.")}
+            </div>
+
+            <div onclick="setCalculatorCase('coincide')"
+                 class="study-card cursor-pointer p-3 rounded-xl ${calcModeState === "coincide" ? "bg-purple-100 border-purple-400" : "bg-purple-50/70 border-purple-200"} border flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-3 h-3 rounded-full bg-purple-600 shrink-0"></span>
+                <div>
+                  <p class="text-xs sm:text-sm font-extrabold text-slate-900">
+                    ${langMode === "vi" ? "Vô số nghiệm \"Infinite Sol\" (hai đường trùng nhau)" : "Infinitely many solutions <span class='text-purple-700'>(two lines coincide)</span>"}
+                  </p>
+                  ${langMode === "both" ? `<p class="text-xs text-slate-600">Vô số nghiệm "Infinite Sol" (hai đường trùng nhau)</p>` : ""}
+                </div>
+              </div>
+              ${renderCardActions("calc-c3", "Infinitely many solutions: two lines coincide.")}
+            </div>
+          </div>
+        `;
+      }
+
+      // TAB 4: MATH VOCABULARY (10 TERMS) + REMEMBER BOX
+      else if (nodeId === "vocab") {
+        const cards = VOCABULARY_LIST.map(item => {
+          const cardKey = "vocab-" + item.id;
+          const showVi = isViVisible(cardKey);
+          const fullSpeech = item.en + ". " + item.exampleEn;
+
+          return `
+            <div data-speak="${escapeAttr(fullSpeech)}"
+                 class="study-card cursor-pointer p-3 rounded-2xl bg-white hover:bg-purple-50/70 border border-purple-100 shadow-sm flex items-start justify-between gap-2">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <span class="w-6 h-6 rounded-full bg-purple-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">${item.id}</span>
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-baseline gap-x-2">
+                    <span class="text-sm font-extrabold text-slate-900">${item.en}</span>
+                    <span class="font-math text-xs text-purple-600 font-medium">${item.ipa}</span>
+                  </div>
+                  ${showVi ? `<p class="text-xs font-bold text-emerald-700 mt-0.5">🇻🇳 ${item.vi}</p>` : ""}
+                  <p class="text-[11px] text-slate-500 italic mt-1">"${item.exampleEn}"</p>
+                  ${showVi ? `<p class="text-[11px] text-slate-500 mt-0.5">${item.exampleVi}</p>` : ""}
+                </div>
+              </div>
+              ${renderCardActions(cardKey, fullSpeech)}
+            </div>
+          `;
+        }).join("");
+
+        const remSpeech = "Remember! A solution is a pair x, y that makes both equations true. Two lines may have one solution, no solution, or infinitely many solutions.";
+
+        body.innerHTML = `
+          <div class="flex items-center justify-between bg-purple-50 border border-purple-200 rounded-2xl p-3 gap-2">
+            <span class="text-xs font-bold text-purple-900">
+              ${langMode === "vi" ? "🔊 Bấm vào từng thẻ để nghe phát âm Tiếng Anh" : "🔊 Click any card to listen in English"}
+            </span>
+            <button type="button" onclick="readAllVocab()" class="px-2.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shrink-0">
+              ${langMode === "vi" ? "Đọc 10 từ EN" : "Read All 10"}
+            </button>
+          </div>
+          <div class="space-y-2.5">${cards}</div>
+
+          <div data-speak="${escapeAttr(remSpeech)}"
+               class="study-card cursor-pointer p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-start justify-between">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">⭐ Remember! / Ghi nhớ!</span>
+              ${langMode !== "vi" ? `<p class="text-xs text-slate-800 font-semibold mt-1">• A solution is a pair (x, y) that makes <strong>both equations</strong> true.</p>` : ""}
+              ${isViVisible("vocab-rem") ? `<p class="text-xs text-amber-900 font-medium mt-1">• Nghiệm là cặp số (x; y) làm cho <strong>cả hai phương trình</strong> đều đúng.</p>` : ""}
+            </div>
+            ${renderCardActions("vocab-rem", remSpeech)}
+          </div>
+        `;
+      }
+
+      // TAB 5: 5-QUESTION QUIZ WITH SCORE SUMMARY
+      else if (nodeId === "quiz") {
+        let answeredCount = 0;
+        let correctCount = 0;
+        QUIZ_QUESTIONS.forEach((q, idx) => {
+          if (quizAnswers[idx] !== undefined) {
+            answeredCount++;
+            if (q.options[quizAnswers[idx]].correct) correctCount++;
+          }
+        });
+
+        const scoreBanner = `
+          <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-extrabold text-rose-700 uppercase tracking-wider">
+                ${langMode === "vi" ? "Kết quả luyện tập" : "Score Tracker"}
+              </span>
+              <p class="text-sm font-extrabold text-slate-900 mt-0.5">
+                ${langMode === "vi" ? `Đúng ${correctCount} / ${QUIZ_QUESTIONS.length} câu` : `Score: ${correctCount} / ${QUIZ_QUESTIONS.length} Correct`}
+              </p>
+            </div>
+            ${answeredCount > 0 ? `
+              <button type="button" onclick="resetQuiz()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+                ${langMode === "vi" ? "Làm lại" : "Reset Quiz"}
+              </button>
+            ` : ""}
+          </div>
+        `;
+
+        const qHtml = QUIZ_QUESTIONS.map((qObj, idx) => {
+          const chosen = quizAnswers[idx];
+          const cardKey = "quiz-" + idx;
+          const showVi = isViVisible(cardKey);
+
+          const opts = qObj.options.map((opt, oIdx) => {
+            let btnStyle = "bg-white hover:bg-rose-50 border-slate-200 text-slate-800";
+            if (chosen !== undefined) {
+              if (opt.correct) btnStyle = "bg-emerald-100 border-emerald-500 text-emerald-900 font-bold";
+              else if (chosen === oIdx) btnStyle = "bg-rose-100 border-rose-500 text-rose-900";
+            }
+            const labelText = langMode === "vi" ? opt.vi : (langMode === "both" ? opt.en + " (" + opt.vi + ")" : opt.en);
+            return `
+              <button type="button" onclick="answerQuiz(${idx}, ${oIdx})" class="w-full text-left p-2.5 rounded-xl border text-xs transition ${btnStyle}">
+                ${labelText}
+              </button>
+            `;
+          }).join("");
+
+          return `
+            <div class="study-card p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+              <div data-speak="${escapeAttr(qObj.qEn)}" class="cursor-pointer flex items-start justify-between">
+                <div>
+                  ${langMode !== "vi" ? `<p class="text-xs font-bold text-slate-900">${qObj.qEn}</p>` : ""}
+                  ${showVi ? `<p class="text-xs text-slate-700 font-medium mt-0.5">${qObj.qVi}</p>` : ""}
+                </div>
+                ${renderCardActions(cardKey, qObj.qEn)}
+              </div>
+              <div class="space-y-1.5 pt-1">${opts}</div>
+              ${chosen !== undefined ? `
+                <div class="text-[11px] font-semibold text-emerald-800 bg-emerald-50 p-2.5 rounded-lg border border-emerald-200 space-y-1">
+                  ${langMode !== "vi" ? `<p>${qObj.expEn}</p>` : ""}
+                  ${showVi ? `<p class="text-emerald-700">${qObj.expVi}</p>` : ""}
+                </div>
+              ` : ""}
+            </div>
+          `;
+        }).join("");
+
+        body.innerHTML = scoreBanner + qHtml;
+      }
+    }
+
+    // Delegated Click Handler for All Speech & Card Translation Buttons
+    document.addEventListener("click", (e) => {
+      const translateBtn = e.target.closest("[data-action='toggle-translate']");
+      if (translateBtn) {
+        e.stopPropagation();
+        const key = translateBtn.getAttribute("data-card-key");
+        if (key) {
+          revealedTranslations[key] = !revealedTranslations[key];
+          renderPanelContent(currentNodeId);
+        }
+        return;
+      }
+
+      const speakBtn = e.target.closest("[data-action='speak-en']");
+      if (speakBtn) {
+        e.stopPropagation();
+        const text = speakBtn.getAttribute("data-speak");
+        const card = speakBtn.closest(".study-card");
+        if (text) speakEnglish(text, card);
+        return;
+      }
+
+      const cardEl = e.target.closest(".study-card[data-speak]");
+      if (cardEl) {
+        const text = cardEl.getAttribute("data-speak");
+        if (text) speakEnglish(text, cardEl);
+      }
+    });
+
+    function setSubStep(idx) {
+      subStepIdx = idx;
+      renderPanelContent("substitution");
+      speakEnglish(SUBSTITUTION_STEPS[idx].descEn);
+    }
+
+    function setElimCase(key) {
+      elimCaseKey = key;
+      elimStepIdx = 0;
+      renderPanelContent("elimination");
+      speakEnglish(ELIMINATION_CASES[key].nameEn);
+    }
+
+    function setElimStep(idx) {
+      elimStepIdx = idx;
+      renderPanelContent("elimination");
+      speakEnglish(ELIMINATION_CASES[elimCaseKey].steps[idx].descEn);
+    }
+
+    function setCalculatorCase(mode) {
+      calcModeState = mode;
+      renderPanelContent("calculator");
+      update3DGraphLinesForCalculator(mode);
+      update3DGraphStatusToast();
+
+      if (hasWebGL) {
+        camTargetPos.set(0, 7.2, 7.2);
+        lookAtTarget.set(0, 0.4, 0);
+        isTransitioningCamera = true;
+      }
+
+      if (mode === "intersect") {
+        speakEnglish("1 unique solution: two lines intersect.");
+      } else if (mode === "parallel") {
+        speakEnglish("No solution: two lines are parallel.");
+      } else {
+        speakEnglish("Infinitely many solutions: two lines coincide.");
+      }
+    }
+
+    function update3DGraphStatusToast() {
+      const titleEl = document.getElementById("toast-3d-title");
+      const statusBadge = document.getElementById("toast-3d-status");
+      const desc = document.getElementById("toast-3d-desc");
+      if (!statusBadge || !desc || !titleEl) return;
+
+      titleEl.textContent = langMode === "vi" ? "Đồ thị tọa độ 3D" : "3D Coordinate Plane";
+
+      if (calcModeState === "intersect") {
+        statusBadge.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800";
+        statusBadge.textContent = langMode === "vi" ? "Cắt nhau (1 nghiệm)" : "Intersect (1 unique sol.)";
+        desc.textContent = langMode === "vi"
+          ? "Hai đường thẳng cắt nhau tại 1 điểm đỏ duy nhất trên mặt phẳng tọa độ 3D."
+          : "Two lines intersect at a single red point on the 3D Oxy coordinate stage.";
+      } else if (calcModeState === "parallel") {
+        statusBadge.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800";
+        statusBadge.textContent = langMode === "vi" ? "Song song (Vô nghiệm)" : "Parallel (No solution)";
+        desc.textContent = langMode === "vi"
+          ? "Hai đường thẳng song song không bao giờ cắt nhau → Vô nghiệm (No-Solution)."
+          : "Two parallel lines never meet → No solution.";
+      } else {
+        statusBadge.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800";
+        statusBadge.textContent = langMode === "vi" ? "Trùng nhau (Vô số nghiệm)" : "Coincide (∞ solutions)";
+        desc.textContent = langMode === "vi"
+          ? "Hai đường thẳng trùng khít lên nhau → Vô số nghiệm (Infinite Sol)."
+          : "Both equations represent the exact same line → Infinitely many solutions.";
+      }
+    }
+
+    function readAllVocab() {
+      const textEn = VOCABULARY_LIST.map(v => v.id + ". " + v.en).join(". ");
+      speakEnglish(textEn);
+    }
+
+    function answerQuiz(qIdx, oIdx) {
+      quizAnswers[qIdx] = oIdx;
+      const qObj = QUIZ_QUESTIONS[qIdx];
+      const chosenOpt = qObj.options[oIdx];
+      renderPanelContent("quiz");
+      if (chosenOpt.correct) speakEnglish(qObj.expEn);
+      else speakEnglish("Not quite. Try again!");
+    }
+
+    function resetQuiz() {
+      quizAnswers = {};
+      renderPanelContent("quiz");
+      speakEnglish("Quiz reset. Let's try again!");
+    }
+
+    // =========================================================================
+    // 4. THREE.JS 3D INTERACTIVE MIND MAP WITH GRACEFUL OFFLINE FALLBACK
+    // =========================================================================
+    let hasWebGL = false;
+    let scene, camera, renderer, controls, raycaster, mouse;
+    let interactiveMeshes = [];
+    let nodeGroups = {};
+    let floatingParticles = [];
+    let line1Mesh, line2Mesh, intersectionSphere;
+    let labelElements = [];
+
+    let camTargetPos = null;
+    let lookAtTarget = null;
+    let isTransitioningCamera = false;
+    let clock = null;
+
+    const ISLAND_CONFIGS = [
+      {
+        id: "substitution",
+        x: -5.2, y: 0.4, z: -2.5,
+        color: 0xf97316,
+        lightColor: "#fff7ed",
+        accentHex: "#f97316",
+        formula: "x = 5 - 2y",
+        badgeColor: "bg-orange-500 text-white"
+      },
+      {
+        id: "elimination",
+        x: 5.2, y: 0.4, z: -2.5,
+        color: 0x0284c7,
+        lightColor: "#f0f9ff",
+        accentHex: "#0284c7",
+        formula: "(+) / (-) Cancel",
+        badgeColor: "bg-sky-600 text-white"
+      },
+      {
+        id: "calculator",
+        x: 0, y: 0.4, z: 4.6,
+        color: 0x10b981,
+        lightColor: "#ecfdf5",
+        accentHex: "#10b981",
+        formula: "ax + by = c",
+        badgeColor: "bg-emerald-600 text-white"
+      },
+      {
+        id: "vocab",
+        x: 0, y: 0.4, z: -5.4,
+        color: 0x9333ea,
+        lightColor: "#faf5ff",
+        accentHex: "#9333ea",
+        formula: "10 Math Terms",
+        badgeColor: "bg-purple-600 text-white"
+      }
+    ];
+
+    function drawRoundedRectPath(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    function createTextTexture(title, subtitle, bgHex, accentHex) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = bgHex;
+      drawRoundedRectPath(ctx, 12, 12, 488, 232, 36);
+      ctx.fill();
+
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = accentHex;
+      ctx.stroke();
+
+      ctx.fillStyle = accentHex;
+      drawRoundedRectPath(ctx, 32, 30, 448, 56, 20);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 25px Nunito, Be Vietnam Pro, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(title, 256, 58);
+
+      ctx.fillStyle = "#1e293b";
+      ctx.font = "bold 30px JetBrains Mono, monospace";
+      ctx.fillText(subtitle, 256, 152);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function update3DLanguageVisuals() {
+      labelElements.forEach(item => {
+        const node = LESSON_NODES[item.nodeId];
+        if (node) item.el.textContent = langMode === "vi" ? node.badgeVi : node.badgeEn;
+      });
+
+      if (!hasWebGL) return;
+
+      ISLAND_CONFIGS.forEach(cfg => {
+        const groupObj = nodeGroups[cfg.id];
+        const node = LESSON_NODES[cfg.id];
+        if (groupObj && groupObj.cardMesh && node) {
+          const title = langMode === "vi" ? node.cardTitleVi : node.cardTitleEn;
+          const newTex = createTextTexture(title, cfg.formula, cfg.lightColor, cfg.accentHex);
+          if (groupObj.cardMesh.material.map) groupObj.cardMesh.material.map.dispose();
+          groupObj.cardMesh.material.map = newTex;
+          groupObj.cardMesh.material.needsUpdate = true;
+        }
+      });
+    }
+
+    function init3DWithFallback() {
+      if (typeof THREE === "undefined") {
+        activate2DFallback();
+        return;
+      }
+
+      try {
+        const container = document.getElementById("canvas-container");
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xf0f6fc);
+        scene.fog = new THREE.FogExp2(0xf0f6fc, 0.02);
+
+        camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 200);
+        camera.position.set(0, 8.6, 15.6);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        camTargetPos = new THREE.Vector3(0, 8.6, 15.6);
+        lookAtTarget = new THREE.Vector3(0, 1.2, 0);
+        clock = new THREE.Clock();
+
+        if (typeof THREE.OrbitControls !== "undefined") {
+          controls = new THREE.OrbitControls(camera, renderer.domElement);
+          controls.enableDamping = true;
+          controls.dampingFactor = 0.06;
+          controls.maxPolarAngle = Math.PI / 2 - 0.05;
+          controls.minDistance = 5;
+          controls.maxDistance = 32;
+          controls.target.set(0, 1.2, 0);
+          controls.addEventListener("start", () => {
+            isTransitioningCamera = false;
+          });
+        } else {
+          camera.lookAt(0, 1.2, 0);
+        }
+
+        // Lighting
+        scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.72);
+        dirLight.position.set(12, 22, 14);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
+        scene.add(dirLight);
+
+        const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.45);
+        rimLight.position.set(-14, 10, -12);
+        scene.add(rimLight);
+
+        // Notebook Grid Floor
+        const gridHelper = new THREE.GridHelper(44, 44, 0x93c5fd, 0xdbeafe);
+        gridHelper.position.y = -0.02;
+        scene.add(gridHelper);
+
+        const floor = new THREE.Mesh(
+          new THREE.PlaneGeometry(60, 60),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.9 })
+        );
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = -0.04;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        buildCenterStage();
+
+        ISLAND_CONFIGS.forEach(cfg => {
+          const node = LESSON_NODES[cfg.id];
+          const posVec = new THREE.Vector3(cfg.x, cfg.y, cfg.z);
+          createKnowledgeIsland({
+            ...cfg,
+            pos: posVec,
+            cardTitle: node.cardTitleEn,
+            cardFormula: cfg.formula,
+            badgeText: node.badgeEn
+          });
+          createBridge(new THREE.Vector3(0, 0.25, 0), new THREE.Vector3(cfg.x, 0.35, cfg.z), cfg.color);
+        });
+
+        // Decorative Floating Math Shapes
+        const shapes = [
+          new THREE.TorusGeometry(0.26, 0.08, 12, 24),
+          new THREE.OctahedronGeometry(0.3),
+          new THREE.BoxGeometry(0.36, 0.36, 0.36)
+        ];
+        const colors = [0xf97316, 0x0284c7, 0x10b981, 0x9333ea, 0xfacc15];
+        for (let i = 0; i < 16; i++) {
+          const mesh = new THREE.Mesh(
+            shapes[i % shapes.length],
+            new THREE.MeshStandardMaterial({ color: colors[i % colors.length], roughness: 0.35 })
+          );
+          const angle = (i / 16) * Math.PI * 2;
+          const radius = 8.6 + (i % 3) * 2.1;
+          mesh.position.set(
+            Math.cos(angle) * radius,
+            1.8 + (i % 4) * 1.05,
+            Math.sin(angle) * radius
+          );
+          scene.add(mesh);
+          floatingParticles.push({
+            mesh,
+            baseY: mesh.position.y,
+            speed: 0.8 + (i % 5) * 0.22,
+            offset: i * 0.7
+          });
+        }
+
+        raycaster = new THREE.Raycaster();
+        mouse = new THREE.Vector2();
+
+        let pointerDownPos = { x: 0, y: 0 };
+        renderer.domElement.addEventListener("pointerdown", (e) => {
+          pointerDownPos = { x: e.clientX, y: e.clientY };
+        });
+        renderer.domElement.addEventListener("pointerup", (e) => {
+          const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+          if (dist < 6) handleCanvasClick(e);
+        });
+
+        window.addEventListener("resize", onWindowResize);
+        update3DGraphLinesForCalculator("intersect");
+        hasWebGL = true;
+      } catch (err) {
+        console.warn("3D initialization fallback triggered:", err);
+        activate2DFallback();
+      }
+    }
+
+    function activate2DFallback() {
+      hasWebGL = false;
+      const notice = document.getElementById("webgl-fallback-notice");
+      if (notice) notice.classList.remove("hidden");
+
+      // Create clean interactive 2D node map inside labels layer if WebGL is unavailable
+      const layer = document.getElementById("labels-layer");
+      if (!layer) return;
+      layer.innerHTML = "";
+      labelElements = [];
+
+      const positions = [
+        { id: "hub", left: "26%", top: "48%", color: "bg-indigo-600 text-white" },
+        { id: "substitution", left: "16%", top: "30%", color: "bg-orange-500 text-white" },
+        { id: "elimination", left: "36%", top: "30%", color: "bg-sky-600 text-white" },
+        { id: "calculator", left: "16%", top: "66%", color: "bg-emerald-600 text-white" },
+        { id: "vocab", left: "36%", top: "66%", color: "bg-purple-600 text-white" }
+      ];
+
+      positions.forEach(p => {
+        const node = LESSON_NODES[p.id];
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "node-pin px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold shadow-lg border-2 border-white " + p.color;
+        btn.style.left = p.left;
+        btn.style.top = p.top;
+        btn.textContent = langMode === "vi" ? node.badgeVi : node.badgeEn;
+        btn.onclick = () => focusNode(p.id);
+        layer.appendChild(btn);
+        labelElements.push({ el: btn, nodeId: p.id, is2DFallback: true });
+      });
+    }
+
+    function buildCenterStage() {
+      const group = new THREE.Group();
+
+      const base = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.7, 3.0, 0.35, 48),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 })
+      );
+      base.position.y = 0.18;
+      base.receiveShadow = true;
+      base.userData = { nodeId: "hub" };
+      group.add(base);
+      interactiveMeshes.push(base);
+
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(2.85, 0.1, 16, 64),
+        new THREE.MeshStandardMaterial({ color: 0x4f46e5, emissive: 0x312e81, emissiveIntensity: 0.25 })
+      );
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.32;
+      group.add(ring);
+
+      const axisMat = new THREE.MeshBasicMaterial({ color: 0x64748b });
+      const xAxis = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.04, 0.04), axisMat);
+      xAxis.position.y = 0.38;
+      group.add(xAxis);
+
+      const zAxis = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 4.6), axisMat);
+      zAxis.position.y = 0.38;
+      group.add(zAxis);
+
+      const line1Geo = new THREE.CylinderGeometry(0.06, 0.06, 4.3, 16);
+      line1Geo.rotateZ(Math.PI / 2);
+      line1Mesh = new THREE.Mesh(line1Geo, new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0284c7, emissiveIntensity: 0.25 }));
+      line1Mesh.position.y = 0.48;
+      group.add(line1Mesh);
+
+      const line2Geo = new THREE.CylinderGeometry(0.06, 0.06, 4.3, 16);
+      line2Geo.rotateZ(Math.PI / 2);
+      line2Mesh = new THREE.Mesh(line2Geo, new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xf97316, emissiveIntensity: 0.25 }));
+      line2Mesh.position.y = 0.54;
+      group.add(line2Mesh);
+
+      intersectionSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 20, 20),
+        new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.45 })
+      );
+      intersectionSphere.position.set(0, 0.52, 0);
+      group.add(intersectionSphere);
+
+      scene.add(group);
+      nodeGroups["hub"] = group;
+
+      createProjectedLabel("hub", new THREE.Vector3(0, 1.35, 0), LESSON_NODES.hub.badgeEn, "bg-indigo-600 text-white");
+    }
+
+    function update3DGraphLinesForCalculator(mode) {
+      if (!hasWebGL || !line1Mesh || !line2Mesh || !intersectionSphere) return;
+      if (mode === "intersect") {
+        line1Mesh.rotation.y = Math.PI / 4;
+        line1Mesh.position.set(0, 0.48, 0);
+        line2Mesh.rotation.y = -Math.PI / 4;
+        line2Mesh.position.set(0, 0.54, 0);
+        intersectionSphere.visible = true;
+        intersectionSphere.position.set(0, 0.52, 0);
+      } else if (mode === "parallel") {
+        line1Mesh.rotation.y = Math.PI / 5;
+        line1Mesh.position.set(-0.45, 0.48, -0.45);
+        line2Mesh.rotation.y = Math.PI / 5;
+        line2Mesh.position.set(0.45, 0.48, 0.45);
+        intersectionSphere.visible = false;
+      } else {
+        line1Mesh.rotation.y = Math.PI / 4;
+        line1Mesh.position.set(0, 0.48, 0);
+        line2Mesh.rotation.y = Math.PI / 4;
+        line2Mesh.position.set(0, 0.55, 0);
+        intersectionSphere.visible = false;
+      }
+    }
+
+    function createKnowledgeIsland({ id, pos, color, lightColor, accentHex, cardTitle, cardFormula, badgeText, badgeColor }) {
+      const group = new THREE.Group();
+      group.position.copy(pos);
+
+      const pedestal = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.55, 1.8, 0.4, 36),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 })
+      );
+      pedestal.receiveShadow = true;
+      pedestal.userData = { nodeId: id };
+      group.add(pedestal);
+      interactiveMeshes.push(pedestal);
+
+      const rim = new THREE.Mesh(
+        new THREE.TorusGeometry(1.65, 0.08, 16, 48),
+        new THREE.MeshStandardMaterial({ color: color, emissive: color, emissiveIntensity: 0.2 })
+      );
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = 0.18;
+      group.add(rim);
+
+      const tex = createTextTexture(cardTitle, cardFormula, lightColor, accentHex);
+      const cardMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(2.5, 1.25, 0.12),
+        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.25 })
+      );
+      cardMesh.position.y = 1.35;
+      cardMesh.castShadow = true;
+      cardMesh.userData = { nodeId: id };
+      group.add(cardMesh);
+      interactiveMeshes.push(cardMesh);
+
+      scene.add(group);
+      nodeGroups[id] = { group, cardMesh, baseY: pos.y };
+
+      createProjectedLabel(id, new THREE.Vector3(pos.x, pos.y + 2.45, pos.z), badgeText, badgeColor);
+    }
+
+    function createBridge(start, end, color) {
+      const dist = start.distanceTo(end);
+      const mid = start.clone().add(end).multiplyScalar(0.5);
+      const geo = new THREE.CylinderGeometry(0.06, 0.06, dist - 2.6, 12);
+      geo.rotateX(Math.PI / 2);
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, transparent: true, opacity: 0.55 }));
+      mesh.position.copy(mid);
+      mesh.lookAt(end);
+      scene.add(mesh);
+    }
+
+    function createProjectedLabel(nodeId, worldPos, text, colorClasses) {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "node-pin px-3 py-1 rounded-full text-xs font-extrabold shadow-md border border-white/60 " + colorClasses;
+      el.textContent = text;
+      el.onclick = () => focusNode(nodeId);
+      document.getElementById("labels-layer").appendChild(el);
+      labelElements.push({ el, worldPos, nodeId });
+    }
+
+    function updateProjectedLabels() {
+      if (!hasWebGL || !camera) return;
+      const halfW = window.innerWidth / 2;
+      const halfH = window.innerHeight / 2;
+
+      labelElements.forEach(item => {
+        if (item.is2DFallback || !item.worldPos) return;
+        const v = item.worldPos.clone().project(camera);
+        if (v.z > 1) {
+          item.el.style.opacity = "0";
+          item.el.style.pointerEvents = "none";
+        } else {
+          const x = v.x * halfW + halfW;
+          const y = -v.y * halfH + halfH;
+          item.el.style.left = x + "px";
+          item.el.style.top = y + "px";
+          item.el.style.opacity = "1";
+          item.el.style.pointerEvents = "auto";
+        }
+      });
+    }
+
+    function handleCanvasClick(event) {
+      if (!hasWebGL || !renderer || !camera) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(interactiveMeshes, false);
+
+      if (intersects.length > 0) {
+        const hitNodeId = intersects[0].object.userData.nodeId;
+        if (hitNodeId) focusNode(hitNodeId);
+      }
+    }
+
+    function focusNode(nodeId) {
+      currentNodeId = nodeId;
+      const node = LESSON_NODES[nodeId];
+      if (!node) return;
+
+      if (isPanelMinimized) togglePanelMinimize();
+      renderPanelContent(nodeId);
+
+      if (hasWebGL && camTargetPos && lookAtTarget) {
+        camTargetPos.set(node.cameraPos.x, node.cameraPos.y, node.cameraPos.z);
+        lookAtTarget.set(node.targetPos.x, node.targetPos.y, node.targetPos.z);
+        isTransitioningCamera = true;
+      }
+
+      if (autoReadEnabled) {
+        speakEnglish(node.speechEn);
+      }
+    }
+
+    function onWindowResize() {
+      if (!hasWebGL || !camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    function animate() {
+      if (!hasWebGL) return;
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+
+      ["substitution", "elimination", "calculator", "vocab"].forEach((id, idx) => {
+        const item = nodeGroups[id];
+        if (item && item.cardMesh) {
+          item.cardMesh.position.y = 1.38 + Math.sin(elapsed * 1.8 + idx) * 0.08;
+          item.cardMesh.lookAt(camera.position.x, item.cardMesh.position.y + item.group.position.y, camera.position.z);
+        }
+      });
+
+      floatingParticles.forEach(p => {
+        p.mesh.position.y = p.baseY + Math.sin(elapsed * p.speed + p.offset) * 0.25;
+        p.mesh.rotation.x += 0.008;
+        p.mesh.rotation.y += 0.012;
+      });
+
+      if (isTransitioningCamera && camTargetPos && lookAtTarget) {
+        camera.position.lerp(camTargetPos, 0.06);
+        if (controls) {
+          controls.target.lerp(lookAtTarget, 0.06);
+          if (camera.position.distanceTo(camTargetPos) < 0.08 && controls.target.distanceTo(lookAtTarget) < 0.08) {
+            isTransitioningCamera = false;
+          }
+        } else {
+          camera.lookAt(lookAtTarget);
+          if (camera.position.distanceTo(camTargetPos) < 0.08) {
+            isTransitioningCamera = false;
+          }
+        }
+      }
+
+      if (controls) controls.update();
+      updateProjectedLabels();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener("load", () => {
+      initVoices();
+      init3DWithFallback();
+      setLanguageMode("en");
+      if (hasWebGL) animate();
+    });
+  </script>
+</body>
+</html>
